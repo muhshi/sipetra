@@ -28,10 +28,14 @@
                     -webkit-backdrop-filter: blur(8px);
                     transition: opacity 0.2s ease;
                 }
+                .modal-portal-card,
+                .modal-portal-card * {
+                    box-sizing: border-box;
+                }
                 .modal-portal-card {
                     position: relative;
                     width: 100%;
-                    max-width: 660px;
+                    max-width: 720px;
                     background: #ffffff;
                     border-radius: 20px;
                     box-shadow: 0 25px 50px -12px rgba(15, 23, 42, 0.25);
@@ -84,6 +88,8 @@
                 }
                 .modal-body {
                     padding: 1.5rem;
+                    max-height: calc(100vh - 190px);
+                    overflow-y: auto;
                 }
                 .modal-profile-card {
                     display: flex;
@@ -343,8 +349,15 @@
                                                 @endif
                                             </div>
                                             <div style="flex: 1;">
-                                                <input type="file" wire:model="avatar" accept="image/*" class="modal-input" style="padding: 0.45rem 0.65rem;">
-                                                <span style="font-size: 0.7rem; color: #64748b; display: block; margin-top: 0.25rem;">JPG, PNG, atau WebP. Maksimal 2MB.</span>
+                                                <label style="display: inline-flex; align-items: center; gap: 0.45rem; padding: 0.5rem 0.9rem; font-size: 0.8rem; font-weight: 600; color: #0284c7; background: #e0f2fe; border: 1px solid #bae6fd; border-radius: 9px; cursor: pointer;">
+                                                    <svg style="width: 16px; height: 16px;" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/>
+                                                    </svg>
+                                                    <span>Pilih Foto Baru</span>
+                                                    <input type="file" wire:model="avatar" accept="image/*" style="display: none;">
+                                                </label>
+                                                <span wire:loading wire:target="avatar" style="font-size: 0.75rem; color: #0284c7; margin-left: 0.5rem;">Mengunggah...</span>
+                                                <span style="font-size: 0.72rem; color: #64748b; display: block; margin-top: 0.35rem;">Format JPG, PNG, atau WebP. Maksimal 2MB.</span>
                                                 @error('avatar') <span style="font-size: 0.75rem; color: #ef4444; margin-top: 0.2rem; display: block;">{{ $message }}</span> @enderror
                                             </div>
                                         </div>

@@ -18,8 +18,10 @@ class UserForm
     public static function configure(Schema $schema): Schema
     {
         return $schema
+            ->columns(1)
             ->components([
                 Section::make('Informasi Akun')
+                    ->columnSpanFull()
                     ->schema([
                         Grid::make(2)
                             ->schema([
@@ -68,6 +70,7 @@ class UserForm
                     ]),
 
                 Section::make('Profil Detil')
+                    ->columnSpanFull()
                     ->schema([
                         Grid::make(3)
                             ->schema([
@@ -136,6 +139,7 @@ class UserForm
 
                 Section::make('Siklus Kontrak Mitra')
                     ->description('Informasi periode dan masa berlaku kontrak Mitra Statistik.')
+                    ->columnSpanFull()
                     ->schema([
                         Grid::make(3)
                             ->schema([
@@ -158,6 +162,7 @@ class UserForm
 
                 Section::make('Informasi Rekening Bank')
                     ->description('Data rekening bank untuk keperluan pembayaran honor/tunjangan (Pegawai & Mitra).')
+                    ->columnSpanFull()
                     ->schema([
                         Grid::make(3)
                             ->schema([
@@ -174,6 +179,7 @@ class UserForm
 
                 Section::make('Detil Kepegawaian (BPS)')
                     ->description('Data profil kepegawaian yang terhubung dengan data master.')
+                    ->columnSpanFull()
                     ->schema([
                         Grid::make(3)
                             ->schema([

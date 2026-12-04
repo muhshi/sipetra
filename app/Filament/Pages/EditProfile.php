@@ -20,9 +20,11 @@ class EditProfile extends BaseEditProfile
     public function form(Schema $schema): Schema
     {
         return $schema
+            ->columns(1)
             ->components([
                 Section::make('Informasi Akun')
                     ->description('Data utama akun Anda untuk masuk ke sistem.')
+                    ->columnSpanFull()
                     ->schema([
                         $this->getNameFormComponent(),
                         $this->getEmailFormComponent(),
@@ -43,6 +45,7 @@ class EditProfile extends BaseEditProfile
 
                 Section::make('Profil Kepegawaian')
                     ->description('Data identitas dan kepegawaian Anda (Read-Only).')
+                    ->columnSpanFull()
                     ->schema([
                         Grid::make(3)
                             ->schema([
@@ -99,6 +102,7 @@ class EditProfile extends BaseEditProfile
 
                 Section::make('Data Personal')
                     ->description('Informasi kontak dan data pribadi yang dapat Anda perbarui.')
+                    ->columnSpanFull()
                     ->schema([
                         Grid::make(2)
                             ->schema([
@@ -134,6 +138,7 @@ class EditProfile extends BaseEditProfile
                             ->label('Alamat Domisili'),
                         FileUpload::make('avatar_url')
                             ->label('Foto Profil')
+                            ->avatar()
                             ->image()
                             ->disk('public')
                             ->imageEditor()
@@ -145,6 +150,7 @@ class EditProfile extends BaseEditProfile
 
                 Section::make('Informasi Rekening Bank')
                     ->description('Data rekening bank untuk keperluan pencairan honor atau tunjangan.')
+                    ->columnSpanFull()
                     ->schema([
                         Grid::make(3)
                             ->schema([
