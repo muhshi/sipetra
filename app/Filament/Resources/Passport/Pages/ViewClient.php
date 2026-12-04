@@ -123,16 +123,18 @@ class ViewClient extends ViewRecord
 
         $jsText = Js::from($envText);
 
-        $actions = [
-            Action::make('copy_env')
+        $actions = [];
+
+        if ((auth()->user()?->can('Update:PassportClient') ?? false) || (auth()->user()?->hasAnyRole(['super_admin', 'admin']) ?? false)) {
+            $actions[] = Action::make('copy_env')
                 ->label('Salin .ENV')
                 ->color('success')
                 ->icon('heroicon-o-clipboard-document-check')
                 ->extraAttributes([
                     'x-on:click' => "window.navigator.clipboard.writeText({$jsText}); \$tooltip('Format .ENV berhasil disalin ke clipboard!'); event.preventDefault();",
                 ])
-                ->action(fn () => null),
-        ];
+                ->action(fn () => null);
+        }
 
         // Jika redirect URI merupakan URL yang valid, tambahkan tombol buka aplikasi
         if (! empty($redirectUri) && filter_var($redirectUri, FILTER_VALIDATE_URL)) {

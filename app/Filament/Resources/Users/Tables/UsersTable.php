@@ -101,6 +101,7 @@ class UsersTable
                     ->label('Putus Sesi')
                     ->icon('heroicon-o-no-symbol')
                     ->color('danger')
+                    ->visible(fn (): bool => (auth()->user()?->can('Update:User') ?? false) || (auth()->user()?->hasAnyRole(['super_admin', 'admin']) ?? false))
                     ->requiresConfirmation()
                     ->modalHeading('Putus Semua Sesi Pengguna')
                     ->modalDescription(fn (User $record): string => "Apakah Anda yakin ingin memutuskan seluruh sesi aktif dan mencabut token OAuth milik {$record->name}? Pengguna akan langsung ter-logout dari semua aplikasi SSO.")
@@ -129,6 +130,7 @@ class UsersTable
                     BulkAction::make('assignRole')
                         ->label('Assign Roles')
                         ->icon('heroicon-o-shield-check')
+                        ->visible(fn (): bool => (auth()->user()?->can('Update:User') ?? false) || (auth()->user()?->hasAnyRole(['super_admin', 'admin']) ?? false))
                         ->form([
                             Select::make('roles')
                                 ->label('Roles')

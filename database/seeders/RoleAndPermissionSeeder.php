@@ -19,6 +19,7 @@ class RoleAndPermissionSeeder extends Seeder
         // Daftar Role
         $roles = [
             'super_admin',
+            'viewer',
             'kepala',
             'ketua_tim',
             'operator',
@@ -32,6 +33,16 @@ class RoleAndPermissionSeeder extends Seeder
                 'guard_name' => 'web',
             ]);
         }
+
+        $viewer = Role::findByName('viewer', 'web');
+        $viewPermissions = Permission::query()
+            ->where('guard_name', 'web')
+            ->pluck('name')
+            ->filter(fn (string $name): bool => str_starts_with($name, 'View:')
+                || str_starts_with($name, 'ViewAny:')
+                || str_starts_with($name, 'view_'))
+            ->values();
+        $viewer->syncPermissions($viewPermissions);
 
         // Contoh: Memberikan akses dasar ke operator
         $operator = Role::findByName('operator');

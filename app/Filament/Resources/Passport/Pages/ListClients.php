@@ -29,6 +29,7 @@ class ListClients extends BaseListClients
                 ->label('Generate Master API Token')
                 ->icon('heroicon-o-key')
                 ->color('success')
+                ->visible(fn (): bool => (auth()->user()?->can('Create:PassportClient') ?? false) || (auth()->user()?->hasAnyRole(['super_admin', 'admin']) ?? false))
                 ->requiresConfirmation()
                 ->modalHeading('Generate Token M2M Master Data')
                 ->modalDescription('Token ini akan memberikan akses ke API Master Data Sipetra (M2M). Setelah dihasilkan, token hanya akan ditampilkan SEKALI di bagian atas tabel. Segera copy dan simpan ke .env Aplikasi Client!')

@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Http\Controllers\Auth\OAuthAuthorizationController;
+use App\Models\Passport\Client;
 use App\Models\PassportClient;
 use App\Models\SsoAuditLog;
 use App\Policies\ClientPolicy;
@@ -41,6 +42,7 @@ class AppServiceProvider extends ServiceProvider
         }
 
         Gate::policy(PassportClient::class, ClientPolicy::class);
+        Gate::policy(Client::class, ClientPolicy::class);
         Gate::policy(SsoAuditLog::class, SsoAuditLogPolicy::class);
         Gate::policy(Role::class, RolePolicy::class);
         Gate::policy(PassportScopeAction::class, PassportScopeActionPolicy::class);

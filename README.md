@@ -65,6 +65,13 @@ npx ruflo@latest daemon start
 
 ## Changelog
 
+### [2026-12-04]
+#### Added
+- **Role `viewer` (Read-Only) & Command `app:configure-viewer-and-super-admins`**: Menambahkan role `viewer` dengan izin baca saja (`View:*`, `ViewAny:*`, `view_*`) dan console command idempoten untuk menurunkan `admin@gmail.com` menjadi `viewer` serta mempromosikan `abdul.muhshi@bps.go.id` dan `muammal.adib@bps.go.id` menjadi `super_admin`. Dilengkapi pengujian otomatis Pest (`tests/Feature/ViewerAndSuperAdminRolesTest.php`).
+
+#### Changed
+- **Hardening Seeder & Aksi Mutasi Filament**: Memperbarui `AdminUserSeeder` agar tidak membuat `admin@gmail.com` sebagai `super_admin` di production, menyelaraskan `ClientPolicy` dengan permission `PassportClient`, membuka akses view-only pada `ClientResource` dan `TokenResource`, serta menyembunyikan aksi mutasi sensitif (`generate_master_token`, `copy_env`, `revoke`, `revoke_sessions`, `assignRole`) dari role `viewer`.
+
 ### [2026-11-24]
 #### Added
 - **Command Import & Sinkronisasi Mitra (`app:import-additional-mitra`)**: Menambahkan perintah artisan untuk memverifikasi dan mengimpor 73 data mitra statistik ke dalam database SIPETRA secara idempoten dengan kata sandi default `Mitra3321`, tipe identitas `mitra`, dan kode satker `3321`. Dilengkapi dengan pengujian otomatis Pest (`tests/Feature/ImportAdditionalMitraTest.php`).

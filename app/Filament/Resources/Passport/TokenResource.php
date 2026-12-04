@@ -28,7 +28,14 @@ class TokenResource extends BaseTokenResource
 
     public static function canViewAny(): bool
     {
-        return auth()->user()?->hasAnyRole(['super_admin', 'admin']) ?? false;
+        $user = auth()->user();
+
+        if (! $user) {
+            return false;
+        }
+
+        return $user->hasAnyRole(['super_admin', 'admin'])
+            || $user->can('ViewAny:Token');
     }
 
     protected static ?string $pluralModelLabel = 'Token';
@@ -70,7 +77,9 @@ class TokenResource extends BaseTokenResource
                     ->color('danger')
                     ->icon('heroicon-o-trash')
                     ->requiresConfirmation()
-                    ->visible(fn ($record, $livewire) => ! $record->revoked && (method_exists($livewire, 'isReadOnly') ? ! $livewire->isReadOnly() : true))
+                    ->visible(fn ($record, $livewire): bool => ! $record->revoked
+                        && (method_exists($livewire, 'isReadOnly') ? ! $livewire->isReadOnly() : true)
+                        && ((auth()->user()?->can('Update:Token') ?? false) || (auth()->user()?->hasAnyRole(['super_admin', 'admin']) ?? false)))
                     ->action(fn (Model $record) => $record->update(['revoked' => true])),
             ])
             ->defaultSort('updated_at', 'desc');

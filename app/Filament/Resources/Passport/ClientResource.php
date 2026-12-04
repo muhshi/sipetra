@@ -31,7 +31,14 @@ class ClientResource extends BaseClientResource
 
     public static function canViewAny(): bool
     {
-        return auth()->user()?->hasAnyRole(['super_admin', 'admin']) ?? false;
+        $user = auth()->user();
+
+        if (! $user) {
+            return false;
+        }
+
+        return $user->hasAnyRole(['super_admin', 'admin'])
+            || $user->can('ViewAny:PassportClient');
     }
 
     public static function form(Schema $schema): Schema
@@ -91,6 +98,7 @@ class ClientResource extends BaseClientResource
                     ->label('Salin .ENV')
                     ->icon('heroicon-o-clipboard-document-list')
                     ->color('success')
+                    ->visible(fn (): bool => (auth()->user()?->can('Update:PassportClient') ?? false) || (auth()->user()?->hasAnyRole(['super_admin', 'admin']) ?? false))
                     ->extraAttributes(function (Client $record): array {
                         $clientId = (string) $record->getKey();
                         $plainSecret = (string) ($record->plain_secret ?? '');
