@@ -3,8 +3,11 @@
 namespace App\Filament\Pages;
 
 use App\Enums\IdentityType;
+use App\Services\DinamitWebhookService;
 use Filament\Auth\Pages\EditProfile as BaseEditProfile;
+use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\FileUpload;
+use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
@@ -102,8 +105,30 @@ class EditProfile extends BaseEditProfile
                                 TextInput::make('phone')
                                     ->label('Nomor Telepon')
                                     ->tel(),
+                                TextInput::make('nik')
+                                    ->label('NIK (KTP)')
+                                    ->maxLength(20),
+                                Select::make('jenis_kelamin')
+                                    ->label('Jenis Kelamin')
+                                    ->options([
+                                        'L' => 'Laki-laki',
+                                        'P' => 'Perempuan',
+                                    ])
+                                    ->formatStateUsing(fn (?string $state): ?string => match (strtoupper(trim((string) $state))) {
+                                        'LK', 'L' => 'L',
+                                        'PR', 'P' => 'P',
+                                        default => filled($state) ? $state : null,
+                                    }),
+                                TextInput::make('pendidikan')
+                                    ->label('Pendidikan Terakhir')
+                                    ->maxLength(100),
                                 TextInput::make('tempat_lahir')
-                                    ->label('Tempat Lahir'),
+                                    ->label('Tempat Lahir')
+                                    ->maxLength(100),
+                                DatePicker::make('tanggal_lahir')
+                                    ->label('Tanggal Lahir')
+                                    ->displayFormat('Y-m-d')
+                                    ->native(false),
                             ]),
                         TextInput::make('alamat')
                             ->label('Alamat Domisili'),
@@ -111,12 +136,11 @@ class EditProfile extends BaseEditProfile
                             ->label('Foto Profil')
                             ->image()
                             ->disk('public')
-                            ->optimize('webp', 80)
-                            ->maxImageWidth(800)
-                            ->maxSize(10240)
+                            ->imageEditor()
+                            ->maxSize(2048)
                             ->directory('avatars')
                             ->visibility('public')
-                            ->helperText('Gambar akan otomatis dikompres ke format WebP. Maks. 10MB.'),
+                            ->helperText('Format JPG/PNG/WebP. Maks. 2MB.'),
                     ]),
 
                 Section::make('Informasi Rekening Bank')
@@ -134,5 +158,29 @@ class EditProfile extends BaseEditProfile
                             ]),
                     ]),
             ]);
+    }
+
+    protected function mutateFormDataBeforeFill(array $data): array
+    {
+        $user = $this->getUser()->loadMissing('employeeProfile');
+        $profile = $user->employeeProfile;
+
+        if ($profile) {
+            $data['employeeProfile'] = [
+                'tmt_cpns' => $profile->tmt_cpns?->format('Y-m-d'),
+                'tmt_pns' => $profile->tmt_pns?->format('Y-m-d'),
+                'tmt_golongan' => $profile->tmt_golongan?->format('Y-m-d'),
+                'tmt_jabatan' => $profile->tmt_jabatan?->format('Y-m-d'),
+                'status_pegawai' => $profile->status_pegawai,
+                'agama' => $profile->agama,
+            ];
+        }
+
+        return $data;
+    }
+
+    protected function afterSave(): void
+    {
+        app(DinamitWebhookService::class)->notifyUserUpdated($this->getUser()->fresh());
     }
 }

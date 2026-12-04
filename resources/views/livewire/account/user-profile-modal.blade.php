@@ -331,6 +331,26 @@
                                 {{-- FORM EDIT PROFIL --}}
                                 <form wire:submit="saveProfile" style="margin-top: 1.25rem; display: flex; flex-direction: column; gap: 1rem;">
                                     <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 14px; padding: 1rem;">
+                                        <h5 style="font-size: 0.75rem; font-weight: 800; color: #0284c7; margin: 0 0 0.75rem; text-transform: uppercase; letter-spacing: 0.04em;">Foto Profil</h5>
+                                        <div style="display: flex; align-items: center; gap: 1rem;">
+                                            <div style="height: 56px; width: 56px; flex-shrink: 0; overflow: hidden; border-radius: 50%; border: 2px solid #cbd5e1; background: #e2e8f0; display: flex; align-items: center; justify-content: center;">
+                                                @if($avatar)
+                                                    <img src="{{ $avatar->temporaryUrl() }}" alt="Preview" style="height: 100%; width: 100%; object-fit: cover;">
+                                                @elseif($user?->avatar_url)
+                                                    <img src="{{ $user->getFilamentAvatarUrl() }}" alt="{{ $user->name }}" style="height: 100%; width: 100%; object-fit: cover;">
+                                                @else
+                                                    <span style="font-weight: 800; color: #475569;">{{ strtoupper(substr($user->name ?? 'U', 0, 1)) }}</span>
+                                                @endif
+                                            </div>
+                                            <div style="flex: 1;">
+                                                <input type="file" wire:model="avatar" accept="image/*" class="modal-input" style="padding: 0.45rem 0.65rem;">
+                                                <span style="font-size: 0.7rem; color: #64748b; display: block; margin-top: 0.25rem;">JPG, PNG, atau WebP. Maksimal 2MB.</span>
+                                                @error('avatar') <span style="font-size: 0.75rem; color: #ef4444; margin-top: 0.2rem; display: block;">{{ $message }}</span> @enderror
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 14px; padding: 1rem;">
                                         <h5 style="font-size: 0.75rem; font-weight: 800; color: #0284c7; margin: 0 0 0.75rem; text-transform: uppercase; letter-spacing: 0.04em;">Kontak & Domisili</h5>
                                         <div class="modal-grid" style="margin-top: 0;">
                                             <div>
@@ -371,6 +391,20 @@
                                         <h5 style="font-size: 0.75rem; font-weight: 800; color: #0284c7; margin: 0 0 0.75rem; text-transform: uppercase; letter-spacing: 0.04em;">Biodata Pendukung</h5>
                                         <div class="modal-grid" style="margin-top: 0;">
                                             <div>
+                                                <label class="modal-field-label">NIK (KTP)</label>
+                                                <input type="text" wire:model="nik" class="modal-input" placeholder="16 digit NIK">
+                                                @error('nik') <span style="font-size: 0.75rem; color: #ef4444; margin-top: 0.2rem; display: block;">{{ $message }}</span> @enderror
+                                            </div>
+                                            <div>
+                                                <label class="modal-field-label">Jenis Kelamin</label>
+                                                <select wire:model="jenis_kelamin" class="modal-input">
+                                                    <option value="">-- Pilih --</option>
+                                                    <option value="L">Laki-laki</option>
+                                                    <option value="P">Perempuan</option>
+                                                </select>
+                                                @error('jenis_kelamin') <span style="font-size: 0.75rem; color: #ef4444; margin-top: 0.2rem; display: block;">{{ $message }}</span> @enderror
+                                            </div>
+                                            <div>
                                                 <label class="modal-field-label">Tempat Lahir</label>
                                                 <input type="text" wire:model="tempat_lahir" class="modal-input" placeholder="Kota / Kabupaten lahir">
                                                 @error('tempat_lahir') <span style="font-size: 0.75rem; color: #ef4444; margin-top: 0.2rem; display: block;">{{ $message }}</span> @enderror
@@ -402,7 +436,7 @@
                                 {{-- VIEW MODE --}}
                                 <div class="modal-grid">
                                     @if(! $isMitra)
-                                        {{-- KHUSUS PEGAWAI: NIP Baru, NIP Lama, Jabatan, Satker --}}
+                                        {{-- KHUSUS PEGAWAI: NIP Baru, NIP Lama, Jabatan, Golongan, Satker --}}
                                         <div class="modal-field-box">
                                             <span class="modal-field-label">NIP Baru (18 Digit)</span>
                                             <span class="modal-field-val">{{ $user?->nip_baru ?: '-' }}</span>
@@ -416,8 +450,16 @@
                                             <span class="modal-field-val">{{ $user?->jabatan ?: '-' }}</span>
                                         </div>
                                         <div class="modal-field-box">
+                                            <span class="modal-field-label">Pangkat / Golongan</span>
+                                            <span class="modal-field-val">{{ $user?->golongan ?: '-' }}</span>
+                                        </div>
+                                        <div class="modal-field-box">
                                             <span class="modal-field-label">Unit Kerja / Satker</span>
                                             <span class="modal-field-val">{{ $user?->unit_kerja ?: ($user?->kd_satker ?: 'BPS Kab. Demak') }}</span>
+                                        </div>
+                                        <div class="modal-field-box">
+                                            <span class="modal-field-label">Status Pegawai</span>
+                                            <span class="modal-field-val">{{ $user?->employeeProfile?->status_pegawai ?: ($user?->is_active ? 'Aktif' : 'Nonaktif') }}</span>
                                         </div>
                                     @else
                                         {{-- KHUSUS MITRA: ID SOBAT, Periode Mitra, Siklus Kontrak --}}
@@ -440,17 +482,27 @@
                                         @endif
                                     @endif
 
-                                    <div class="modal-field-box {{ $isMitra ? 'modal-col-full' : '' }}" style="{{ $isMitra ? 'grid-column: 1 / -1;' : '' }}">
+                                    <div class="modal-field-box">
                                         <span class="modal-field-label">Nomor WhatsApp / Kontak</span>
                                         <span class="modal-field-val">{{ $user?->phone ?: '-' }}</span>
                                     </div>
 
-                                    @if($user?->nik)
-                                        <div class="modal-field-box" style="grid-column: 1 / -1;">
-                                            <span class="modal-field-label">NIK (KTP)</span>
-                                            <span class="modal-field-val" style="font-family: monospace;">{{ $user->nik }}</span>
-                                        </div>
-                                    @endif
+                                    <div class="modal-field-box">
+                                        <span class="modal-field-label">Jenis Kelamin</span>
+                                        @php
+                                            $jkLabel = match (strtoupper(trim((string) ($user?->jenis_kelamin ?? '')))) {
+                                                'LK', 'L' => 'Laki-laki',
+                                                'PR', 'P' => 'Perempuan',
+                                                default => '-',
+                                            };
+                                        @endphp
+                                        <span class="modal-field-val">{{ $jkLabel }}</span>
+                                    </div>
+
+                                    <div class="modal-field-box" style="grid-column: 1 / -1;">
+                                        <span class="modal-field-label">NIK (KTP)</span>
+                                        <span class="modal-field-val" style="font-family: monospace;">{{ $user?->nik ?: '-' }}</span>
+                                    </div>
 
                                     <div class="modal-field-box" style="grid-column: 1 / -1;">
                                         <span class="modal-field-label">Alamat Domisili</span>
@@ -471,19 +523,38 @@
                                         </span>
                                     </div>
 
-                                    @if($user?->tempat_lahir || $user?->tanggal_lahir)
+                                    <div class="modal-field-box">
+                                        <span class="modal-field-label">Tempat, Tanggal Lahir</span>
+                                        <span class="modal-field-val">
+                                            {{ $user?->tempat_lahir ?: '-' }}, {{ $user?->tanggal_lahir ? $user->tanggal_lahir->format('d M Y') : '-' }}
+                                        </span>
+                                    </div>
+
+                                    <div class="modal-field-box">
+                                        <span class="modal-field-label">Pendidikan</span>
+                                        <span class="modal-field-val">{{ $user?->pendidikan ?: '-' }}</span>
+                                    </div>
+
+                                    @if(! $isMitra && $user?->employeeProfile)
                                         <div class="modal-field-box">
-                                            <span class="modal-field-label">Tempat, Tanggal Lahir</span>
+                                            <span class="modal-field-label">Masa Kerja</span>
+                                            <span class="modal-field-val">{{ $user->masa_kerja }}</span>
+                                        </div>
+                                        <div class="modal-field-box">
+                                            <span class="modal-field-label">Agama</span>
+                                            <span class="modal-field-val">{{ $user->employeeProfile->agama ?: '-' }}</span>
+                                        </div>
+                                        <div class="modal-field-box">
+                                            <span class="modal-field-label">TMT CPNS / PNS</span>
                                             <span class="modal-field-val">
-                                                {{ $user->tempat_lahir ?: '-' }}, {{ $user->tanggal_lahir ? $user->tanggal_lahir->format('d M Y') : '-' }}
+                                                {{ $user->employeeProfile->tmt_cpns?->format('d M Y') ?: '-' }} / {{ $user->employeeProfile->tmt_pns?->format('d M Y') ?: '-' }}
                                             </span>
                                         </div>
-                                    @endif
-
-                                    @if($user?->pendidikan)
                                         <div class="modal-field-box">
-                                            <span class="modal-field-label">Pendidikan</span>
-                                            <span class="modal-field-val">{{ $user->pendidikan }}</span>
+                                            <span class="modal-field-label">TMT Golongan / Jabatan</span>
+                                            <span class="modal-field-val">
+                                                {{ $user->employeeProfile->tmt_golongan?->format('d M Y') ?: '-' }} / {{ $user->employeeProfile->tmt_jabatan?->format('d M Y') ?: '-' }}
+                                            </span>
                                         </div>
                                     @endif
                                 </div>

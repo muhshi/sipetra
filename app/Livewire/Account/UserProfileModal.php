@@ -3,16 +3,20 @@
 namespace App\Livewire\Account;
 
 use App\Models\User;
+use App\Services\DinamitWebhookService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
 use Livewire\Attributes\On;
 use Livewire\Component;
+use Livewire\WithFileUploads;
 
 class UserProfileModal extends Component
 {
+    use WithFileUploads;
     public bool $isOpen = false;
 
     public string $activeTab = 'profile';
@@ -30,6 +34,12 @@ class UserProfileModal extends Component
     public string $tanggal_lahir = '';
 
     public string $pendidikan = '';
+
+    public string $jenis_kelamin = '';
+
+    public string $nik = '';
+
+    public mixed $avatar = null;
 
     public string $nama_bank = '';
 
@@ -83,6 +93,13 @@ class UserProfileModal extends Component
         $this->tempat_lahir = (string) ($user->tempat_lahir ?? '');
         $this->tanggal_lahir = $user->tanggal_lahir ? $user->tanggal_lahir->format('Y-m-d') : '';
         $this->pendidikan = (string) ($user->pendidikan ?? '');
+        $this->jenis_kelamin = match (strtoupper(trim((string) ($user->jenis_kelamin ?? '')))) {
+            'LK', 'L' => 'L',
+            'PR', 'P' => 'P',
+            default => '',
+        };
+        $this->nik = (string) ($user->nik ?? '');
+        $this->avatar = null;
         $this->nama_bank = (string) ($user->nama_bank ?? '');
         $this->nomor_rekening = (string) ($user->nomor_rekening ?? '');
         $this->nama_pemilik_rekening = (string) ($user->nama_pemilik_rekening ?? '');
@@ -106,6 +123,9 @@ class UserProfileModal extends Component
             'tempat_lahir' => ['nullable', 'string', 'max:100'],
             'tanggal_lahir' => ['nullable', 'date'],
             'pendidikan' => ['nullable', 'string', 'max:100'],
+            'jenis_kelamin' => ['nullable', 'in:L,P'],
+            'nik' => ['nullable', 'string', 'max:20'],
+            'avatar' => ['nullable', 'image', 'max:2048'],
             'nama_bank' => ['nullable', 'string', 'max:50'],
             'nomor_rekening' => ['nullable', 'string', 'max:50'],
             'nama_pemilik_rekening' => ['nullable', 'string', 'max:255'],
@@ -113,21 +133,40 @@ class UserProfileModal extends Component
             'phone.max' => 'Nomor telepon maksimal 25 karakter.',
             'alamat.max' => 'Alamat maksimal 500 karakter.',
             'tanggal_lahir.date' => 'Format tanggal lahir tidak valid.',
+            'jenis_kelamin.in' => 'Jenis kelamin harus Laki-laki atau Perempuan.',
+            'nik.max' => 'NIK maksimal 20 karakter.',
+            'avatar.image' => 'Foto profil harus berupa gambar (JPG, PNG, WebP).',
+            'avatar.max' => 'Ukuran foto profil maksimal 2MB.',
         ]);
 
         /** @var User $user */
         $user = Auth::user();
 
-        $user->update([
+        $updateData = [
             'phone' => filled($this->phone) ? trim($this->phone) : null,
             'alamat' => filled($this->alamat) ? trim($this->alamat) : null,
             'tempat_lahir' => filled($this->tempat_lahir) ? trim($this->tempat_lahir) : null,
             'tanggal_lahir' => filled($this->tanggal_lahir) ? $this->tanggal_lahir : null,
             'pendidikan' => filled($this->pendidikan) ? trim($this->pendidikan) : null,
+            'jenis_kelamin' => filled($this->jenis_kelamin) ? $this->jenis_kelamin : null,
+            'nik' => filled($this->nik) ? trim($this->nik) : null,
             'nama_bank' => filled($this->nama_bank) ? trim($this->nama_bank) : null,
             'nomor_rekening' => filled($this->nomor_rekening) ? trim($this->nomor_rekening) : null,
             'nama_pemilik_rekening' => filled($this->nama_pemilik_rekening) ? trim($this->nama_pemilik_rekening) : null,
-        ]);
+        ];
+
+        if ($this->avatar) {
+            if ($user->avatar_url && ! filter_var($user->avatar_url, FILTER_VALIDATE_URL)) {
+                Storage::disk('public')->delete($user->avatar_url);
+            }
+
+            $updateData['avatar_url'] = $this->avatar->store('avatars', 'public');
+            $this->avatar = null;
+        }
+
+        $user->update($updateData);
+
+        app(DinamitWebhookService::class)->notifyUserUpdated($user->fresh());
 
         $this->isEditingProfile = false;
         $this->profileSuccessMessage = 'Data profil berhasil diperbarui.';
@@ -289,8 +328,10 @@ class UserProfileModal extends Component
 
     public function render(): View
     {
+        $user = Auth::user()?->loadMissing('employeeProfile');
+
         return view('livewire.account.user-profile-modal', [
-            'user' => Auth::user(),
+            'user' => $user,
             'sessions' => $this->sessions,
         ]);
     }

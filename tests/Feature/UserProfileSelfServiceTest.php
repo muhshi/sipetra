@@ -238,3 +238,100 @@ test('user can edit their contact and bank profile details via user profile moda
         ->and($user->nomor_rekening)->toBe('1234567890')
         ->and($user->nama_pemilik_rekening)->toBe('Nama Rekening Pengguna');
 });
+
+test('pegawai view mode in user profile modal displays golongan, jenis kelamin, nik, and employeeProfile details', function () {
+    $pegawai = User::factory()->pegawai()->create([
+        'identity_type' => 'pegawai',
+        'golongan' => 'III/c',
+        'jenis_kelamin' => 'LK',
+        'nik' => '3321010101900001',
+    ]);
+    $pegawai->employeeProfile()->create([
+        'status_pegawai' => 'PNS',
+        'agama' => 'Islam',
+        'mk_tahun' => 11,
+        'mk_bulan' => 5,
+        'tmt_cpns' => '2015-03-01',
+    ]);
+
+    $this->actingAs($pegawai);
+
+    livewire(UserProfileModal::class)
+        ->call('openModal', 'profile')
+        ->assertSee('III/c')
+        ->assertSee('Laki-laki')
+        ->assertSee('3321010101900001')
+        ->assertSee('PNS')
+        ->assertSee('11 Tahun 5 Bulan')
+        ->assertSee('Islam');
+});
+
+test('user can update jenis kelamin, nik, biodata, and avatar via user profile modal', function () {
+    \Illuminate\Support\Facades\Storage::fake('public');
+
+    $user = User::factory()->create([
+        'jenis_kelamin' => null,
+        'nik' => null,
+    ]);
+
+    $this->actingAs($user);
+
+    $file = \Illuminate\Http\UploadedFile::fake()->image('avatar.jpg', 200, 200);
+
+    livewire(UserProfileModal::class)
+        ->call('openModal', 'profile')
+        ->call('startEditingProfile')
+        ->set('jenis_kelamin', 'P')
+        ->set('nik', '3321010101950002')
+        ->set('tempat_lahir', 'Demak')
+        ->set('tanggal_lahir', '1995-05-10')
+        ->set('pendidikan', 'S1 Statistika')
+        ->set('avatar', $file)
+        ->call('saveProfile')
+        ->assertHasNoErrors();
+
+    $user->refresh();
+    expect($user->jenis_kelamin)->toBe('P')
+        ->and($user->nik)->toBe('3321010101950002')
+        ->and($user->tempat_lahir)->toBe('Demak')
+        ->and($user->tanggal_lahir?->format('Y-m-d'))->toBe('1995-05-10')
+        ->and($user->pendidikan)->toBe('S1 Statistika')
+        ->and($user->avatar_url)->not->toBeNull();
+
+    \Illuminate\Support\Facades\Storage::disk('public')->assertExists($user->avatar_url);
+});
+
+test('filament EditProfile page loads and saves tanggal_lahir, jenis_kelamin, pendidikan, and nik', function () {
+    $pegawai = User::factory()->pegawai()->create([
+        'phone' => '081234567890',
+        'jenis_kelamin' => 'LK',
+        'nik' => '3321010101900001',
+    ]);
+    $pegawai->employeeProfile()->create([
+        'status_pegawai' => 'PNS',
+        'agama' => 'Islam',
+    ]);
+
+    $this->actingAs($pegawai);
+
+    livewire(\App\Filament\Pages\EditProfile::class)
+        ->assertFormSet([
+            'jenis_kelamin' => 'L',
+            'nik' => '3321010101900001',
+            'employeeProfile.status_pegawai' => 'PNS',
+        ])
+        ->fillForm([
+            'tanggal_lahir' => '1992-08-17',
+            'jenis_kelamin' => 'P',
+            'pendidikan' => 'S2',
+            'nik' => '3321010101900099',
+        ])
+        ->call('save')
+        ->assertHasNoFormErrors();
+
+    $pegawai->refresh();
+    expect($pegawai->tanggal_lahir?->format('Y-m-d'))->toBe('1992-08-17')
+        ->and($pegawai->jenis_kelamin)->toBe('P')
+        ->and($pegawai->pendidikan)->toBe('S2')
+        ->and($pegawai->nik)->toBe('3321010101900099');
+});

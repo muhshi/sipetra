@@ -72,21 +72,30 @@ class UserForm
                         Grid::make(3)
                             ->schema([
                                 TextInput::make('nip')
-                                    ->label('NIP/NIP Baru')
-                                    ->visible(fn ($get) => $get('identity_type') === IdentityType::Pegawai->value),
+                                    ->label('NIP Lama (9 Digit)')
+                                    ->maxLength(30)
+                                    ->visible(fn ($get) => self::isIdentity($get('identity_type'), IdentityType::Pegawai)),
+                                TextInput::make('nip_baru')
+                                    ->label('NIP Baru (18 Digit)')
+                                    ->maxLength(30)
+                                    ->visible(fn ($get) => self::isIdentity($get('identity_type'), IdentityType::Pegawai)),
                                 TextInput::make('sobat_id')
                                     ->label('Sobat ID')
-                                    ->visible(fn ($get) => $get('identity_type') === IdentityType::Mitra->value),
+                                    ->visible(fn ($get) => self::isIdentity($get('identity_type'), IdentityType::Mitra)),
                                 TextInput::make('nik')
-                                    ->label('NIK')
-                                    ->maxLength(20)
-                                    ->visible(fn ($get) => $get('identity_type') === IdentityType::Mitra->value),
+                                    ->label('NIK (KTP)')
+                                    ->maxLength(20),
                                 Select::make('jenis_kelamin')
                                     ->label('Jenis Kelamin')
                                     ->options([
                                         'L' => 'Laki-laki',
                                         'P' => 'Perempuan',
-                                    ]),
+                                    ])
+                                    ->formatStateUsing(fn (?string $state): ?string => match (strtoupper(trim((string) $state))) {
+                                        'LK', 'L' => 'L',
+                                        'PR', 'P' => 'P',
+                                        default => filled($state) ? $state : null,
+                                    }),
                             ]),
                         Grid::make(2)
                             ->schema([
@@ -119,12 +128,33 @@ class UserForm
                             ->disk('public')
                             ->directory('avatars')
                             ->visibility('public')
-                            ->optimize('webp', 80)
-                            ->maxImageWidth(800)
-                            ->maxSize(10240)
-                            ->helperText('Gambar akan otomatis dikompres ke format WebP. Maks. 10MB.'),
+                            ->imageEditor()
+                            ->maxSize(2048)
+                            ->helperText('Format JPG/PNG/WebP. Maks. 2MB.'),
                     ])
                     ->collapsible(),
+
+                Section::make('Siklus Kontrak Mitra')
+                    ->description('Informasi periode dan masa berlaku kontrak Mitra Statistik.')
+                    ->schema([
+                        Grid::make(3)
+                            ->schema([
+                                TextInput::make('period')
+                                    ->label('Periode / Tahun')
+                                    ->placeholder('contoh: 2026')
+                                    ->maxLength(50),
+                                DatePicker::make('contract_start')
+                                    ->label('Mulai Kontrak')
+                                    ->displayFormat('Y-m-d')
+                                    ->native(false),
+                                DatePicker::make('contract_end')
+                                    ->label('Akhir Kontrak')
+                                    ->displayFormat('Y-m-d')
+                                    ->native(false),
+                            ]),
+                    ])
+                    ->collapsible()
+                    ->visible(fn ($record, $get) => self::isIdentity($record?->identity_type ?? $get('identity_type'), IdentityType::Mitra)),
 
                 Section::make('Informasi Rekening Bank')
                     ->description('Data rekening bank untuk keperluan pembayaran honor/tunjangan (Pegawai & Mitra).')
@@ -182,6 +212,12 @@ class UserForm
                             ]),
                         Grid::make(2)
                             ->schema([
+                                TextInput::make('employeeProfile.kd_gol')
+                                    ->label('Kode Golongan')
+                                    ->maxLength(20),
+                                TextInput::make('employeeProfile.kd_jab')
+                                    ->label('Kode Jabatan')
+                                    ->maxLength(20),
                                 TextInput::make('employeeProfile.mk_tahun')
                                     ->label('Masa Kerja (Tahun)')
                                     ->numeric()
@@ -190,11 +226,27 @@ class UserForm
                                     ->label('Masa Kerja (Bulan)')
                                     ->numeric()
                                     ->suffix('Bulan'),
+                                TextInput::make('employeeProfile.no_ijazah')
+                                    ->label('Nomor Ijazah')
+                                    ->maxLength(100),
+                                DatePicker::make('employeeProfile.tgl_ijazah')
+                                    ->label('Tanggal Ijazah')
+                                    ->displayFormat('Y-m-d')
+                                    ->native(false),
                             ]),
                     ])
                     ->collapsible()
                     ->collapsed()
-                    ->visible(fn ($record, $get) => ($record?->identity_type ?? $get('identity_type')) === IdentityType::Pegawai || ($record?->identity_type ?? $get('identity_type')) === IdentityType::Pegawai->value),
+                    ->visible(fn ($record, $get) => self::isIdentity($record?->identity_type ?? $get('identity_type'), IdentityType::Pegawai)),
             ]);
+    }
+
+    private static function isIdentity(mixed $value, IdentityType $target): bool
+    {
+        if ($value instanceof IdentityType) {
+            return $value === $target;
+        }
+
+        return IdentityType::tryFrom((string) $value) === $target;
     }
 }

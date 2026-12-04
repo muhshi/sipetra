@@ -7,6 +7,18 @@ dibandingkan dari versi **awal** ke versi **terbaru** (`sipetra`).
 
 ---
 
+## [2026-12-04] — Kelengkapan Profil & Sinkronisasi Real-Time ke DINAMIT
+
+### ✅ Added
+- **Webhook Sinkronisasi Real-Time ke DINAMIT (`DinamitWebhookService`)**: Mengirim notifikasi best-effort (`DINAMIT_WEBHOOK_URL` & `DINAMIT_WEBHOOK_SECRET`) setiap kali profil pengguna disimpan dari `EditUser`, `EditProfile`, atau `UserProfileModal`.
+- **Kelengkapan Profil Mandiri (`UserProfileModal` & `EditProfile`)**: Menambahkan unggah/ganti foto profil, `jenis_kelamin`, `nik`, `tanggal_lahir`, `pendidikan`, serta tampilan data kepegawaian lengkap (`golongan`, `status_pegawai`, `masa_kerja`, `agama`, `tmt_cpns`, `tmt_pns`, `tmt_golongan`, `tmt_jabatan`) di modal portal.
+
+### 🐛 Fixed
+- **Form Edit User Admin (`UserForm` & `EditUser`)**: Menambahkan input `nip_baru` (18 digit), memperbaiki pengecekan `visible()` enum `IdentityType` agar field NIP/Sobat ID/NIK tidak tersembunyi saat edit, membuka field `nik` untuk semua tipe user, menambahkan kontrak Mitra (`period`, `contract_start`, `contract_end`), melengkapi field `EmployeeProfile` (`kd_gol`, `kd_jab`, `no_ijazah`, `tgl_ijazah`), dan menghapus pemanggilan macro `FileUpload::optimize()` yang menyebabkan `BadMethodCallException` pada `UserForm` dan `EditProfile`.
+- **Payload `/api/user` (`UserApiController`)**: Memperbaiki typo `$profile?->status_aktif` menjadi `status_pegawai` serta `mk_tahun`/`mk_bulan`, dan menyertakan `is_active`, `nik`, `jenis_kelamin`, `tempat_lahir`, `tanggal_lahir`, serta `pendidikan`.
+
+---
+
 ## [2026-05-25] — SSO Redirect Loop Fix
 
 ### 🐛 Fixed

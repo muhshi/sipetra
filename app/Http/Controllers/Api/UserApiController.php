@@ -29,12 +29,14 @@ class UserApiController extends Controller
             'email' => $user->email,
             'avatar' => $user->avatar_url ? Storage::disk('public')->url($user->avatar_url) : null,
             'identity_type' => $user->identity_type,
+            'is_active' => (bool) $user->is_active,
         ];
 
         // Scope Identity Pegawai
         if ($token->can('identity_pegawai:read')) {
             $data['nip'] = $user->nip;
             $data['nip_baru'] = $user->nip_baru;
+            $data['nik'] = $user->nik ?? null;
         }
 
         // Scope Identity Mitra
@@ -43,10 +45,14 @@ class UserApiController extends Controller
             $data['nik'] = $user->nik ?? null; // Jika ada field nik nantinya
         }
 
-        // Scope Kontak
+        // Scope Kontak & Biodata Personal
         if ($token->can('contact:read')) {
             $data['phone_number'] = $user->phone ?? null;
             $data['address'] = $user->alamat ?? null;
+            $data['jenis_kelamin'] = $user->jenis_kelamin ?? null;
+            $data['tempat_lahir'] = $user->tempat_lahir ?? null;
+            $data['tanggal_lahir'] = $user->tanggal_lahir?->format('Y-m-d');
+            $data['pendidikan'] = $user->pendidikan ?? null;
             $data['bank_account'] = [
                 'bank_name' => $user->nama_bank ?? null,
                 'account_number' => $user->nomor_rekening ?? null,
@@ -70,10 +76,10 @@ class UserApiController extends Controller
                     'tmt_pns' => $profile?->tmt_pns?->format('Y-m-d'),
                     'tmt_golongan' => $profile?->tmt_golongan?->format('Y-m-d'),
                     'tmt_jabatan' => $profile?->tmt_jabatan?->format('Y-m-d'),
-                    'masa_kerja_tahun' => $profile?->masa_kerja_tahun,
-                    'masa_kerja_bulan' => $profile?->masa_kerja_bulan,
+                    'masa_kerja_tahun' => $profile?->mk_tahun,
+                    'masa_kerja_bulan' => $profile?->mk_bulan,
                     'agama' => $profile?->agama,
-                    'status_aktif' => $profile?->status_aktif,
+                    'status_pegawai' => $profile?->status_pegawai,
                 ];
             } else {
                 $data['employee'] = null;

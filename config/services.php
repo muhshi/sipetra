@@ -35,4 +35,9 @@ return [
         ],
     ],
 
+    'dinamit' => [
+        'webhook_url' => env('DINAMIT_WEBHOOK_URL'),
+        'webhook_secret' => env('DINAMIT_WEBHOOK_SECRET'),
+    ],
+
 ];
